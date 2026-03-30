@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Year 10 Genetics — Build Your Genetic Profile</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f5f4f0;
+    color: #1a1a1a;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 16px;
+    padding: 2rem;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  h1 { font-size: 22px; font-weight: 600; margin-bottom: 8px; color: #111; }
+  h2 { font-size: 18px; font-weight: 600; margin-bottom: 8px; color: #111; }
+
+  .blurb { font-size: 14px; color: #555; line-height: 1.65; margin-bottom: 12px; }
+  .blurb strong { color: #111; }
+
+  .key-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1.5rem; }
+  .pill { display: inline-block; padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 500; }
+  .pill-dd { background: #E1F5EE; color: #085041; }
+  .pill-dr { background: #9FE1CB; color: #04342C; }
+  .pill-rr { background: #EEEDFE; color: #26215C; }
+
+  .round-label { font-size: 12px; color: #888; margin-bottom: 6px; }
+  .progress-bg { background: #eee; border-radius: 99px; height: 7px; margin-bottom: 1.5rem; }
+  .progress-fill { background: #1D9E75; height: 7px; border-radius: 99px; transition: width 0.4s; }
+
+  .trait-banner { background: #f5f4f0; border-radius: 12px; padding: 14px 16px; margin-bottom: 1.25rem; }
+  .trait-banner-title { font-size: 16px; font-weight: 600; color: #111; margin-bottom: 6px; }
+  .trait-banner-gene { font-size: 12px; font-weight: 400; color: #888; margin-left: 8px; }
+  .trait-allele-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .allele-pill-dom { background: #E1F5EE; color: #085041; font-size: 12px; padding: 3px 10px; border-radius: 99px; }
+  .allele-pill-rec { background: #EEEDFE; color: #26215C; font-size: 12px; padding: 3px 10px; border-radius: 99px; }
+
+  .parents-row { display: flex; gap: 12px; margin-bottom: 1.25rem; }
+  .parent-card { flex: 1; background: white; border: 1px solid #e5e5e5; border-radius: 12px; padding: 14px 16px; }
+  .parent-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #999; margin-bottom: 4px; }
+  .parent-geno { font-size: 22px; font-weight: 600; letter-spacing: 3px; color: #111; margin-bottom: 2px; }
+  .parent-zyg { font-size: 11px; color: #888; margin-bottom: 10px; }
+
+  .gamete-box {
+    display: flex; align-items: center; justify-content: center;
+    height: 46px; border-radius: 8px; border: 1px solid #e5e5e5;
+    background: #f5f4f0; font-size: 24px; font-weight: 600; color: #aaa;
+    margin-bottom: 8px; transition: all 0.25s;
+  }
+  .gamete-box.dom { background: #E1F5EE; color: #085041; border-color: #9FE1CB; }
+  .gamete-box.rec { background: #EEEDFE; color: #26215C; border-color: #AFA9EC; }
+
+  .roll-btn {
+    width: 100%; padding: 9px 12px; font-size: 13px; font-weight: 500;
+    background: #f5f4f0; border: 1px solid #ddd; border-radius: 8px;
+    cursor: pointer; color: #333; transition: background 0.15s;
+  }
+  .roll-btn:hover:not(:disabled) { background: #ebe9e4; }
+  .roll-btn:disabled { opacity: 0.4; cursor: default; }
+
+  .divider { height: 1px; background: #eee; margin: 1.25rem 0; }
+
+  .step { transition: opacity 0.2s; }
+  .step.dim { opacity: 0.3; pointer-events: none; }
+  .step-label { font-size: 13px; font-weight: 600; color: #555; margin-bottom: 10px; }
+
+  .geno-display {
+    font-size: 40px; font-weight: 700; letter-spacing: 8px;
+    color: #111; min-height: 52px; margin-bottom: 14px;
+  }
+
+  .zyg-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .zyg-btn {
+    padding: 9px 16px; font-size: 13px; font-weight: 500;
+    background: #f5f4f0; border: 1px solid #ddd; border-radius: 8px;
+    cursor: pointer; color: #333; transition: all 0.15s;
+  }
+  .zyg-btn:hover:not(:disabled) { background: #ebe9e4; }
+  .zyg-btn:disabled { cursor: default; }
+  .zyg-btn.correct { background: #E1F5EE; color: #085041; border: 2px solid #1D9E75; }
+  .zyg-btn.wrong { background: #FCEBEB; color: #4A1515; border: 2px solid #E24B4A; }
+
+  .feedback { font-size: 13px; line-height: 1.5; min-height: 20px; margin-top: 4px; }
+  .feedback.ok { color: #0F6E56; }
+  .feedback.bad { color: #A32D2D; }
+
+  .pheno-options { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .pheno-card {
+    flex: 1; min-width: 200px; border-radius: 10px; padding: 14px;
+    cursor: pointer; transition: transform 0.1s; border: 1.5px solid transparent;
+  }
+  .pheno-card:hover:not(.dim-card) { transform: translateY(-1px); }
+  .pheno-card.dom-card { background: #E1F5EE; border-color: #9FE1CB; }
+  .pheno-card.rec-card { background: #EEEDFE; border-color: #AFA9EC; }
+  .pheno-card.correct { border: 2.5px solid #1D9E75; }
+  .pheno-card.wrong { border: 2.5px solid #E24B4A; opacity: 0.6; }
+  .pheno-card.dim-card { cursor: default; }
+
+  .pheno-tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; margin-bottom: 8px; }
+  .pheno-tag-dom { background: #9FE1CB; color: #04342C; }
+  .pheno-tag-rec { background: #AFA9EC; color: #26215C; }
+  .pheno-name { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .pheno-name-dom { color: #085041; }
+  .pheno-name-rec { color: #26215C; }
+  .pheno-desc { font-size: 12px; line-height: 1.6; }
+  .pheno-desc-dom { color: #0F6E56; }
+  .pheno-desc-rec { color: #3C3489; }
+
+  .next-btn {
+    margin-top: 1.25rem; padding: 11px 28px; font-size: 15px; font-weight: 600;
+    background: #1D9E75; color: white; border: none; border-radius: 8px;
+    cursor: pointer; display: none; transition: background 0.15s;
+  }
+  .next-btn:hover { background: #0F6E56; }
+
+  #results { display: none; }
+  .profile-card { background: white; border: 1px solid #e5e5e5; border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+  .profile-section-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #999; margin-bottom: 14px; }
+  .result-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
+  .result-row:last-child { border-bottom: none; }
+  .geno-badge { font-size: 13px; font-weight: 600; letter-spacing: 2px; padding: 4px 10px; border-radius: 6px; white-space: nowrap; min-width: 44px; text-align: center; }
+  .badge-dd { background: #E1F5EE; color: #085041; }
+  .badge-dr { background: #9FE1CB; color: #04342C; }
+  .badge-rr { background: #EEEDFE; color: #26215C; }
+  .result-info { flex: 1; }
+  .result-trait-name { font-size: 13px; font-weight: 600; color: #111; margin-bottom: 2px; }
+  .result-pheno-name { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+  .result-pheno-desc { font-size: 12px; color: #666; line-height: 1.5; }
+  .result-tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 99px; margin-left: 6px; font-weight: 500; }
+  .result-tag-dom { background: #E1F5EE; color: #085041; }
+  .result-tag-rec { background: #EEEDFE; color: #26215C; }
+
+  .summary-box { background: #f5f4f0; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; font-size: 13px; line-height: 1.7; color: #555; }
+  .summary-box strong { color: #111; }
+  .restart-btn { padding: 11px 28px; font-size: 15px; font-weight: 600; background: #f5f4f0; border: 1px solid #ddd; border-radius: 8px; cursor: pointer; color: #333; transition: background 0.15s; }
+  .restart-btn:hover { background: #ebe9e4; }
+
+  @media (max-width: 500px) {
+    .parents-row { flex-direction: column; }
+    .pheno-options { flex-direction: column; }
+    .zyg-btns { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div id="game">
+    <h1>Build your genetic profile</h1>
+    <p class="blurb">
+      A <strong>gene</strong> is a section of DNA that codes for one trait (e.g. melanin production). Each gene has different versions called <strong>alleles</strong> — you inherit one allele from each parent, giving you two alleles per gene. Capital letters = <strong>dominant alleles</strong> (one copy is enough to produce the trait). Lowercase = <strong>recessive alleles</strong> (you need two copies for the trait to show).
+    </p>
+    <div class="key-pills">
+      <span class="pill pill-dd">DD — homozygous dominant</span>
+      <span class="pill pill-dr">Dd — heterozygous</span>
+      <span class="pill pill-rr">dd — homozygous recessive</span>
+    </div>
+
+    <div class="round-label" id="round-label">Gene 1 of 10</div>
+    <div class="progress-bg"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+
+    <div class="trait-banner">
+      <div class="trait-banner-title" id="trait-title">—</div>
+      <div class="trait-allele-row">
+        <span class="allele-pill-dom" id="allele-dom"></span>
+        <span class="allele-pill-rec" id="allele-rec"></span>
+      </div>
+    </div>
+
+    <div class="parents-row">
+      <div class="parent-card">
+        <div class="parent-label">Parent 1</div>
+        <div class="parent-geno" id="p1-geno">—</div>
+        <div class="parent-zyg" id="p1-zyg"></div>
+        <div class="gamete-box" id="p1-box">?</div>
+        <button class="roll-btn" id="p1-btn" onclick="rollGamete(1)">Roll gamete</button>
+      </div>
+      <div class="parent-card">
+        <div class="parent-label">Parent 2</div>
+        <div class="parent-geno" id="p2-geno">—</div>
+        <div class="parent-zyg" id="p2-zyg"></div>
+        <div class="gamete-box" id="p2-box">?</div>
+        <button class="roll-btn" id="p2-btn" onclick="rollGamete(2)" disabled>Roll gamete</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="step dim" id="step-geno">
+      <div class="step-label">Offspring genotype for this gene:</div>
+      <div class="geno-display" id="geno-display">—</div>
+      <div class="step-label">Is this genotype homozygous dominant, heterozygous, or homozygous recessive?</div>
+      <div class="zyg-btns">
+        <button class="zyg-btn" id="btn-homodom" onclick="answerZyg('homodom')" disabled>Homozygous dominant</button>
+        <button class="zyg-btn" id="btn-hetero" onclick="answerZyg('hetero')" disabled>Heterozygous</button>
+        <button class="zyg-btn" id="btn-homorec" onclick="answerZyg('homorec')" disabled>Homozygous recessive</button>
+      </div>
+      <div class="feedback" id="fb-zyg"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="step dim" id="step-pheno">
+      <div class="step-label">What phenotype does this genotype produce?</div>
+      <div class="pheno-options">
+        <div class="pheno-card dom-card" id="opt-0" onclick="answerPheno(0)">
+          <div class="pheno-tag pheno-tag-dom">Dominant phenotype</div>
+          <div class="pheno-name pheno-name-dom" id="dom-name"></div>
+          <div class="pheno-desc pheno-desc-dom" id="dom-desc"></div>
+        </div>
+        <div class="pheno-card rec-card" id="opt-1" onclick="answerPheno(1)">
+          <div class="pheno-tag pheno-tag-rec">Recessive phenotype</div>
+          <div class="pheno-name pheno-name-rec" id="rec-name"></div>
+          <div class="pheno-desc pheno-desc-rec" id="rec-desc"></div>
+        </div>
+      </div>
+      <div class="feedback" id="fb-pheno"></div>
+    </div>
+
+    <button class="next-btn" id="next-btn" onclick="nextRound()">Next gene →</button>
+  </div>
+
+  <div id="results">
+    <h2>Your genetic profile</h2>
+    <p class="blurb" style="margin-bottom:1.25rem;">
+      Every <strong>gene</strong> below was inherited randomly — one <strong>allele</strong> from each parent. Together these 10 genes describe one unique individual built entirely by chance.
+    </p>
+    <div class="profile-card">
+      <div class="profile-section-title">All 10 genes — genotype and phenotype</div>
+      <div id="profile-rows"></div>
+    </div>
+    <div class="summary-box" id="summary-box"></div>
+    <div class="summary-box">
+      <strong>Why do dominant alleles mask recessive ones?</strong> A dominant allele produces a functional protein sufficient to create the trait — one copy is enough. A recessive allele only produces its phenotype when there is no dominant allele present (homozygous recessive, dd). Heterozygous individuals (Dd) show the dominant phenotype but are <strong>carriers</strong> — they carry a hidden recessive allele that can be passed on to their children.
+    </div>
+    <button class="restart-btn" onclick="restart()">Start again ↺</button>
+  </div>
+</div>
+
+<script>
+// allowRec: true = benign variation, parents can be DD, Dd, or dd
+//           false = serious disease trait, parents are DD or Dd only
+const TRAITS = [
+  {name:"Melanin production", L:"A", allowRec: false,
+   dom:"Melanin is produced by specialised cells called melanocytes, giving colour to skin, hair and eyes. Even one copy of the dominant allele activates melanin production.",
+   rec:"No melanin is produced at all — this is called albinism. Without melanin, skin appears very pale, hair is white, and eyes appear pink or light blue due to visible blood vessels.",
+   ds:"Pigmentation present", rs:"Albinism"},
+
+  {name:"PTC taste receptor", L:"B", allowRec: true,
+   dom:"A working taste receptor on the tongue detects the bitter chemical phenylthiocarbamide (PTC). Just one dominant allele is enough to produce the receptor protein.",
+   rec:"The receptor protein is absent. The person cannot taste PTC at all — completely tasteless to them. This is a common, harmless difference in taste sensitivity affecting around 30% of people.",
+   ds:"PTC taster", rs:"PTC non-taster"},
+
+  {name:"Phenylalanine metabolism", L:"C", allowRec: false,
+   dom:"The liver produces a working enzyme (phenylalanine hydroxylase) that breaks down the amino acid phenylalanine from food. One dominant allele is enough to make sufficient enzyme.",
+   rec:"No working enzyme is produced. Phenylalanine builds up to toxic levels in the blood and brain — this condition is called PKU (phenylketonuria). It is managed by a strict low-protein diet.",
+   ds:"Normal metabolism", rs:"PKU"},
+
+  {name:"CFTR protein", L:"D", allowRec: false,
+   dom:"The CFTR protein forms a working chloride ion channel in cell membranes, keeping mucus thin and fluid in the lungs and digestive system. One working allele produces enough protein.",
+   rec:"Both alleles produce faulty CFTR protein. Mucus becomes thick and sticky, blocking airways and the pancreas — this is cystic fibrosis, a serious inherited condition.",
+   ds:"Normal CFTR", rs:"Cystic fibrosis"},
+
+  {name:"Widow's peak hairline", L:"E", allowRec: true,
+   dom:"The dominant allele causes hair follicles to form a downward V-shape at the centre of the forehead, called a widow's peak. Present even with just one dominant allele.",
+   rec:"Without the dominant allele, the hairline grows in a straight or gently curved line across the forehead. This is very common — roughly half the population has a straight hairline.",
+   ds:"Widow's peak", rs:"Straight hairline"},
+
+  {name:"Tongue rolling", L:"F", allowRec: true,
+   dom:"The dominant allele allows the muscles and connective tissue of the tongue to fold into a tube shape. Only one copy of the allele is needed to produce this ability.",
+   rec:"Without the dominant allele, the tongue cannot be rolled into a tube. About 1 in 3 people are non-rollers — a completely normal and common variation.",
+   ds:"Tongue roller", rs:"Non-roller"},
+
+  {name:"Hitchhiker's thumb", L:"G", allowRec: true,
+   dom:"The dominant allele produces a thumb with a straight bend — the tip bends no more than about 30° when extended.",
+   rec:"Both recessive alleles produce a thumb that bends sharply backwards (beyond 90°) at the top joint — hitchhiker's thumb. Affects around 25% of people and is simply a structural variation.",
+   ds:"Straight thumb", rs:"Hitchhiker's thumb"},
+
+  {name:"Cleft chin", L:"H", allowRec: true,
+   dom:"The dominant allele results in a smooth, rounded chin with no visible cleft or dimple.",
+   rec:"Both recessive alleles allow a cleft (a Y-shaped dimple) to form in the chin. This happens because the two halves of the lower jaw do not fully fuse during development — a harmless variation.",
+   ds:"Smooth chin", rs:"Cleft chin"},
+
+  {name:"Earwax type", L:"I", allowRec: true,
+   dom:"The dominant allele produces a protein that causes earwax to be wet and sticky — the most common type worldwide. One dominant allele is sufficient.",
+   rec:"Both recessive alleles produce a non-functional version of the protein, resulting in dry, flaky, grey earwax. This affects the majority of East Asian populations and is entirely harmless.",
+   ds:"Wet earwax", rs:"Dry earwax"},
+
+  {name:"Cheek dimples", L:"J", allowRec: true,
+   dom:"The dominant allele causes a small indentation in the cheek muscle (zygomaticus major) that creates a dimple when smiling. One copy is enough.",
+   rec:"Without the dominant allele, the cheek muscle is smooth and uninterrupted — no dimples form when smiling. The majority of people worldwide do not have dimples.",
+   ds:"Has dimples", rs:"No dimples"}
+];
+
+const PLABELS = {DD:"homozygous dominant", Dd:"heterozygous", dd:"homozygous recessive"};
+
+let round=0, results=[], t, p1t, p2t, g1=null, g2=null, geno, cZyg, cPheno, zDone=false, pDone=false;
+
+function rpt(allowRec) {
+  const pool = allowRec ? ["DD","Dd","dd"] : ["DD","Dd"];
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function pLabel(pt, L) {
+  const D=L.toUpperCase(), r=L.toLowerCase();
+  if(pt==="DD") return D+D;
+  if(pt==="dd") return r+r;
+  return D+r;
+}
+
+function getGamete(pt, L) {
+  const D=L.toUpperCase(), r=L.toLowerCase();
+  if(pt==="DD") return D;
+  if(pt==="dd") return r;
+  return Math.random()<0.5 ? D : r;
+}
+
+function startRound() {
+  t = TRAITS[round];
+  p1t = rpt(t.allowRec);
+  p2t = rpt(t.allowRec);
+  g1=null; g2=null; zDone=false; pDone=false;
+  const L=t.L, D=L.toUpperCase(), r=L.toLowerCase();
+
+  document.getElementById("round-label").textContent = `Gene ${round+1} of 10`;
+  document.getElementById("prog").style.width = (round*10)+"%";
+
+  document.getElementById("trait-title").innerHTML =
+    t.name + `<span class="trait-banner-gene">gene symbol: ${D}/${r}</span>`;
+  document.getElementById("allele-dom").textContent = `${D} (dominant) → ${t.ds}`;
+  document.getElementById("allele-rec").textContent = `${r} (recessive) → ${t.rs}`;
+
+  document.getElementById("p1-geno").textContent = pLabel(p1t, L);
+  document.getElementById("p1-zyg").textContent = PLABELS[p1t];
+  document.getElementById("p2-geno").textContent = pLabel(p2t, L);
+  document.getElementById("p2-zyg").textContent = PLABELS[p2t];
+
+  const b1=document.getElementById("p1-box"), b2=document.getElementById("p2-box");
+  b1.textContent="?"; b1.className="gamete-box";
+  b2.textContent="?"; b2.className="gamete-box";
+
+  document.getElementById("p1-btn").disabled = false;
+  document.getElementById("p2-btn").disabled = true;
+
+  document.getElementById("geno-display").textContent = "—";
+  document.getElementById("step-geno").className = "step dim";
+  document.getElementById("step-pheno").className = "step dim";
+
+  ["btn-homodom","btn-hetero","btn-homorec"].forEach(id => {
+    const b=document.getElementById(id); b.disabled=true; b.className="zyg-btn";
+  });
+
+  document.getElementById("dom-name").textContent = t.ds;
+  document.getElementById("dom-desc").textContent = t.dom;
+  document.getElementById("rec-name").textContent = t.rs;
+  document.getElementById("rec-desc").textContent = t.rec;
+
+  ["opt-0","opt-1"].forEach(id => {
+    const el=document.getElementById(id);
+    el.className = "pheno-card "+(id==="opt-0"?"dom-card":"rec-card");
+    el.onclick = ()=>answerPheno(id==="opt-0"?0:1);
+  });
+
+  document.getElementById("fb-zyg").textContent="";
+  document.getElementById("fb-zyg").className="feedback";
+  document.getElementById("fb-pheno").textContent="";
+  document.getElementById("fb-pheno").className="feedback";
+  document.getElementById("next-btn").style.display="none";
+}
+
+function rollGamete(pnum) {
+  const btn=document.getElementById(`p${pnum}-btn`);
+  const box=document.getElementById(`p${pnum}-box`);
+  btn.disabled=true;
+  const L=t.L, D=L.toUpperCase(), r=L.toLowerCase();
+  const pt=pnum===1?p1t:p2t;
+  const opts = pt==="DD"?[D,D] : pt==="dd"?[r,r] : [D,r];
+  let i=0;
+  const iv=setInterval(()=>{
+    box.textContent = opts[Math.floor(Math.random()*2)];
+    box.className = "gamete-box";
+    i++;
+    if(i>10){
+      clearInterval(iv);
+      const allele=getGamete(pt,L);
+      box.textContent=allele;
+      box.className="gamete-box "+(allele===D?"dom":"rec");
+      if(pnum===1){ g1=allele; document.getElementById("p2-btn").disabled=false; }
+      else { g2=allele; showGeno(L); }
+    }
+  },80);
+}
+
+function showGeno(L) {
+  const D=L.toUpperCase(), r=L.toLowerCase();
+  const alleles=[g1,g2].sort((a,b)=>a===D?-1:1);
+  geno=alleles.join("");
+  const isDD=geno===D+D, isdd=geno===r+r;
+  cZyg = isDD?"homodom" : isdd?"homorec" : "hetero";
+  cPheno = isdd?1:0;
+  document.getElementById("geno-display").textContent=geno;
+  document.getElementById("step-geno").className="step";
+  ["btn-homodom","btn-hetero","btn-homorec"].forEach(id=>{
+    document.getElementById(id).disabled=false;
+  });
+}
+
+function answerZyg(choice) {
+  if(zDone) return; zDone=true;
+  const correct=choice===cZyg;
+  const L=t.L, D=L.toUpperCase(), r=L.toLowerCase();
+  const msgs={
+    homodom:`homozygous dominant (${D+D}) — two identical dominant alleles`,
+    hetero:`heterozygous (${D+r}) — one dominant, one recessive allele`,
+    homorec:`homozygous recessive (${r+r}) — two identical recessive alleles`
+  };
+  ["homodom","hetero","homorec"].forEach(k=>{
+    const b=document.getElementById("btn-"+k); b.disabled=true;
+    if(k===choice) b.className="zyg-btn "+(correct?"correct":"wrong");
+    else if(!correct && k===cZyg) b.className="zyg-btn correct";
+  });
+  const fb=document.getElementById("fb-zyg");
+  fb.className="feedback "+(correct?"ok":"bad");
+  fb.textContent=correct
+    ?`Correct! ${geno} is ${msgs[cZyg]}.`
+    :`Not quite — ${geno} is ${msgs[cZyg]}.`;
+  document.getElementById("step-pheno").className="step";
+}
+
+function answerPheno(choice) {
+  if(pDone) return; pDone=true;
+  const correct=choice===cPheno;
+  const L=t.L, D=L.toUpperCase(), r=L.toLowerCase();
+  const rr=r+r;
+  [0,1].forEach(i=>{
+    const el=document.getElementById("opt-"+i);
+    el.onclick=null; el.style.cursor="default";
+    if(i===choice) el.className="pheno-card dim-card "+(i===0?"dom-card":"rec-card")+" "+(correct?"correct":"wrong");
+    else if(!correct && i===cPheno) el.className="pheno-card dim-card "+(i===0?"dom-card":"rec-card")+" correct";
+    else el.className="pheno-card dim-card "+(i===0?"dom-card":"rec-card");
+  });
+  const isRec=geno===rr;
+  const fb=document.getElementById("fb-pheno");
+  fb.className="feedback "+(correct?"ok":"bad");
+  fb.textContent = correct
+    ?(isRec
+      ?`Correct! ${geno} has two recessive alleles — no dominant allele is present, so the recessive phenotype is expressed.`
+      :`Correct! ${geno} has at least one dominant allele (${D}), which is enough to produce the dominant phenotype.`)
+    :(isRec
+      ?`Not quite — ${geno} has no dominant allele, so the recessive phenotype shows. You need two recessive alleles (${rr}) for the recessive trait.`
+      :`Not quite — ${geno} has a dominant allele (${D}) which masks the recessive (${r}). Dominant phenotype is expressed.`);
+  results.push({t, geno, cZyg, cPheno});
+  const nb=document.getElementById("next-btn");
+  nb.style.display="inline-block";
+  nb.textContent=round<9?"Next gene →":"See my profile →";
+}
+
+function nextRound() {
+  round++;
+  if(round>=10){ showResults(); return; }
+  startRound();
+}
+
+function showResults() {
+  document.getElementById("game").style.display="none";
+  document.getElementById("results").style.display="block";
+  const rows=document.getElementById("profile-rows");
+  rows.innerHTML="";
+  let domCount=0;
+  results.forEach((res,idx)=>{
+    const isRec=res.cPheno===1;
+    if(!isRec) domCount++;
+    const badgeClass=res.cZyg==="homodom"?"badge-dd":res.cZyg==="hetero"?"badge-dr":"badge-rr";
+    const row=document.createElement("div");
+    row.className="result-row";
+    const badge=document.createElement("span");
+    badge.className="geno-badge "+badgeClass;
+    badge.textContent=res.geno;
+    const info=document.createElement("div");
+    info.className="result-info";
+    const tagClass=isRec?"result-tag-rec":"result-tag-dom";
+    const tagLabel=isRec?"recessive":"dominant";
+    const phenoCol=isRec?"#26215C":"#085041";
+    info.innerHTML=
+      `<div class="result-trait-name">${res.t.name}<span class="result-tag ${tagClass}">${tagLabel}</span></div>`+
+      `<div class="result-pheno-name" style="color:${phenoCol}">${isRec?res.t.rs:res.t.ds}</div>`+
+      `<div class="result-pheno-desc">${isRec?res.t.rec:res.t.dom}</div>`;
+    row.appendChild(badge);
+    row.appendChild(info);
+    rows.appendChild(row);
+  });
+  const recTraits=results.filter(r=>r.cPheno===1).map(r=>r.t.rs);
+  let summary=`This individual expresses <strong>${domCount} dominant</strong> and <strong>${10-domCount} recessive</strong> phenotypes across 10 genes. `;
+  summary+=recTraits.length>0
+    ?`Recessive phenotypes only appeared where both inherited alleles were recessive (homozygous recessive): <strong>${recTraits.join(", ")}</strong>. `
+    :`No recessive phenotypes appeared — every gene had at least one dominant allele. `;
+  summary+=`Each combination arose by random chance — this is why siblings with the same parents can inherit different alleles and end up with different phenotypes.`;
+  document.getElementById("summary-box").innerHTML=summary;
+}
+
+function restart() {
+  round=0; results=[];
+  document.getElementById("results").style.display="none";
+  document.getElementById("game").style.display="block";
+  startRound();
+}
+
+startRound();
+</script>
+</body>
+</html>
